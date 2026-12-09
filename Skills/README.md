@@ -22,5 +22,5 @@ packs that fit this project; the full set of 26 is in the upstream repo.
 ## How REA gets the Android decompiler
 
 REA's Android tools (`inspect_android_package`, etc.) need a caller-supplied **JADX MCP JAR** (`REA_JADX_MCP_JAR`)
-and Java. Rick had neither, so we install `jadx` via Homebrew (it brings a JRE) and decompile directly; the JAR
+and Java. The analysis Mac had neither, so we install `jadx` via Homebrew (it brings a JRE) and decompile directly; the JAR
 can be wired into REA later. Decompiled app code is a **read-only reference** (AGENTS rule 3) — never installed or run.

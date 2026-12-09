@@ -12,3 +12,5 @@ Control-Page/logs/
 __pycache__/
 .venv/
 .DS_Store
+# Demo site build output (rebuilt by demo-site/build_demo.py)
+demo-site/dist/

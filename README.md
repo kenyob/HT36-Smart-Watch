@@ -5,7 +5,14 @@ We worked out the watch's Bluetooth protocol by probing it directly and by stati
 apps that support it. Then we rebuilt their features as a local web app with its own database, so the data
 the watch collects (steps, heart rate, SpO₂, stress, GPS tracks, voice) stays on your own machine.
 
-![The HT36 control page in Chrome: watch apps on the left, a live twin of the watch screen in the middle, and that app's controls on the right](docs/images/control-page.png)
+**[Try the live demo →](https://smartwatch.hellodigital.co)** (a simulated watch with made-up data, in your browser; no install)
+
+![The web app: watch apps on the left, a live twin of the watch screen in the middle, that app's controls on the right](docs/images/control-page.png)
+
+![Replicas of six watch screens: a watch face, weather, heart rate, activity, workouts and notifications](docs/images/watch-screens.png)
+
+*The control page running locally with no watch connected, and replicas of the watch's own screens
+(drawn by `Control-Page/scripts/render_replicas.py`, not photos).*
 
 > **Status (November 2026):** early but working. The connection, logging and about 70 controls are built.
 > A few are proven on the wrist; most are mapped from the vendor apps and waiting for wrist tests.
@@ -15,6 +22,40 @@ the watch collects (steps, heart rate, SpO₂, stress, GPS tracks, voice) stays 
 
 > Not affiliated with the watch maker or the app developers. No vendor code, APKs or firmware are in this
 > repository. The docs describe the protocol in our own words, for interoperability.
+
+## What was reverse-engineered, and how
+
+The watch ships with no documentation and talks only to its vendor's phone app. Everything here was worked
+out from the outside, without touching the firmware:
+
+| Step | Method | What it gave us |
+|---|---|---|
+| 1. Listen | Passive BLE scan, then read-only GATT discovery with `bleak` | 5 services, 14 characteristics, the command and reply channels |
+| 2. Ask | Read-only queries (`AA` frames) sent by hand, replies decoded | Firmware, battery, settings, installed faces; confirmed the frame envelope from [`tcsenpai/ht36`](https://github.com/tcsenpai/ht36) |
+| 3. Read the community app | WatchLink v1.15 decompiled with `jadx`; its developers named each frame | Settings, alarms, health monitors, reminders, music, contacts, find |
+| 4. Read the vendor app | Four GloryFitPro versions analysed statically (never installed or run) and diffed | History sync, sleep, workouts, GPS download, faces, voice stream, capability bitmaps |
+| 5. Prove it | Each control gets **Works / Doesn't** buttons; results are stored | Which frames are proven on the wrist and which are only mapped |
+
+The protocol map:
+
+```mermaid
+flowchart LR
+    B["Browser (Chrome / Edge)<br/>Web Bluetooth"] -- "write 34F1<br/>01 grp AA|AB op …" --> W["HT36 watch<br/>service 56FF"]
+    W -- "notify 34F2<br/>replies + AC events" --> B
+    B -- "A1 handshake, capability reads<br/>35F1" --> W
+    B -- "readings, tracks, voice notes" --> S["Local Python server<br/>+ SQLite"]
+```
+
+The firmware-update service (`e49a…`) is never touched; the page doesn't list it, so the browser can't reach it.
+
+Frame-by-frame detail: [docs/05](docs/05-app-controls.md) (WatchLink) and
+[docs/06](docs/06-gloryfitpro-protocol-and-versions.md) (GloryFitPro).
+
+## Try it
+
+**Without a watch:** the live demo at [smartwatch.hellodigital.co](https://smartwatch.hellodigital.co) runs this exact page against a simulated watch with a made-up week of data. Every app works, and the **Bluetooth log** tab shows the frames each button sends. Nothing there can reach a real device.
+
+**With a watch:** run the page on your own machine (Web Bluetooth needs `localhost` or HTTPS, and the watch has to be in Bluetooth range). See [Quick start](#quick-start).
 
 ## The watch
 
@@ -68,7 +109,7 @@ How to tell: GloryFitPro identifies the platform from two plain Bluetooth reads 
 You need Chrome or Edge (Web Bluetooth) on macOS, Windows, Linux or Android, and Python 3.9+. Nothing else.
 
 ```bash
-git clone <this repo> && cd HT36-Smart-Watch/Control-Page
+git clone https://github.com/kenyob/HT36-Smart-Watch && cd HT36-Smart-Watch/Control-Page
 python3 server.py            # → http://localhost:8736/
 python3 -m unittest test_server
 ```
@@ -132,7 +173,7 @@ More detail:
    - health metrics
    - GPS tracks and voice notes
 
-   It has 15 automated tests.
+   It has automated tests: `python3 -m unittest test_server` in `Control-Page/`.
 
 ## The protocol in one paragraph
 
@@ -249,3 +290,5 @@ Licence notices for anything included in the repo are in [NOTICE](NOTICE).
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Third-party notices are in [NOTICE](NOTICE).
+
+Built by [kenyob](https://github.com/kenyob) · [hellodigital.co](https://www.hellodigital.co/contact/)
