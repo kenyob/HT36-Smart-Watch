@@ -5,6 +5,8 @@ We worked out the watch's Bluetooth protocol by probing it directly and by stati
 apps that support it. Then we rebuilt their features as a local web app with its own database, so the data
 the watch collects (steps, heart rate, SpO₂, stress, GPS tracks, voice) stays on your own machine.
 
+![The HT36 control page in Chrome: watch apps on the left, a live twin of the watch screen in the middle, and that app's controls on the right](docs/images/control-page.png)
+
 > **Status (November 2026):** early but working. The connection, logging and about 70 controls are built.
 > A few are proven on the wrist; most are mapped from the vendor apps and waiting for wrist tests.
 > Nothing here writes firmware.
